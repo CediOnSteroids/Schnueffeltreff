@@ -342,18 +342,21 @@ footer a:hover{color:var(--secondary)}
   }
   .spur .rauch{
     position:absolute;
+    left:0;
+    top:0;
     width:1px;
     height:1px;
     overflow:visible;
   }
   .spur .rauch path{
     fill:none;
+    stroke:var(--accent);
     stroke-linecap:round;
     stroke-linejoin:round;
     opacity:0;
   }
   .spur .rauch .kern{stroke-width:1.4;filter:blur(.4px)}
-  .spur .rauch .hof{stroke-width:5;filter:blur(2.5px)}
+  .spur .rauch .hof{stroke-width:4.5;filter:blur(2.2px)}
 }
 
 /* Bei reduzierter Bewegung: stillstehende, sehr blasse Pfotenspur (8 %) */

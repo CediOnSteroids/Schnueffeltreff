@@ -113,88 +113,84 @@
     const klemme = (v, a, b) => Math.min(b, Math.max(a, v));
     let generation = 0;
 
-    // Dünner Rauchfaden wie bei einer ausgeblasenen Kerze: unten fast gerade, nach oben hin
-    // immer stärker verwirbelt. Ein kurzes Stück des Fadens wandert nach oben und löst sich auf.
+    // Duftspur: ein dünner Rauchfaden läuft der Pfote voraus und löst sich auf,
+    // bevor die Pfote ihn erreicht. Zwei Hilfsfunktionen: Faden (Strecke) und Kringel (beim Schnuppern).
     const SVG = "http://www.w3.org/2000/svg";
-    let rauchNr = 0;
-    function rauch(x, y, kraus = 1) {
-      const hoehe = zufall(75, 145);
-      const n = 16;
-      const phase = zufall(0, 6.28);
-      const freq = zufall(1.3, 2.1);
-      const wind = zufall(-30, 30);
-      const A = zufall(7, 14) * kraus;
-      const pt = [];
-      for (let i = 0; i <= n; i++) {
-        const t = i / n;
-        const amp = A * t * t * (1 + t);
-        const wink = phase + freq * 6.28 * t + t * t * 2;
-        pt.push([amp * Math.sin(wink) + wind * t * t, -hoehe * t + amp * 0.3 * Math.cos(wink)]);
-      }
-      let d = `M${pt[0][0]} ${pt[0][1]}`;
-      for (let i = 1; i < n; i++) {
-        const mx = (pt[i][0] + pt[i + 1][0]) / 2;
-        const my = (pt[i][1] + pt[i + 1][1]) / 2;
-        d += `Q${pt[i][0]} ${pt[i][1]} ${mx} ${my}`;
-      }
-      d += `L${pt[n][0]} ${pt[n][1]}`;
 
+    function rauchzug(d, leben, zeichnen) {
       const s = document.createElementNS(SVG, "svg");
       s.setAttribute("class", "rauch");
-      s.style.left = x + "px";
-      s.style.top = y + "px";
-      const dauer = zufall(3200, 5200);
-      const laenge = zufall(0.6, 0.85); // sichtbares Stück des Fadens
-      // Der Faden ist unten am kräftigsten und verliert nach oben hin an Farbe
-      const verlauf = document.createElementNS(SVG, "linearGradient");
-      const gid = "rauch" + ++rauchNr;
-      verlauf.setAttribute("id", gid);
-      verlauf.setAttribute("gradientUnits", "userSpaceOnUse");
-      verlauf.setAttribute("x1", "0");
-      verlauf.setAttribute("y1", "0");
-      verlauf.setAttribute("x2", "0");
-      verlauf.setAttribute("y2", String(-hoehe));
-      [[0, 1], [0.5, 0.6], [1, 0]].forEach(([o, a]) => {
-        const stopp = document.createElementNS(SVG, "stop");
-        stopp.setAttribute("offset", String(o));
-        stopp.setAttribute("style", `stop-color:var(--accent);stop-opacity:${a}`);
-        verlauf.append(stopp);
-      });
-      const defs = document.createElementNS(SVG, "defs");
-      defs.append(verlauf);
-      s.append(defs);
-
       const teile = [
-        ["hof", 0.35],
-        ["kern", zufall(0.6, 0.8)]
+        ["hof", 0.2],
+        ["kern", zufall(0.45, 0.6)]
       ].map(([klasse, spitze]) => {
         const p = document.createElementNS(SVG, "path");
         p.setAttribute("class", klasse);
         p.setAttribute("d", d);
         p.setAttribute("pathLength", "1");
-        p.setAttribute("stroke", `url(#${gid})`);
-        p.style.strokeDasharray = `${laenge} 2`;
+        p.style.strokeDasharray = "1 2";
         s.append(p);
         return [p, spitze];
       });
       ebene.append(s);
-
-      teile.forEach(([p, spitze]) =>
+      teile.forEach(([p, spitze]) => {
+        // der Faden wächst nach vorn ...
+        p.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+          duration: zeichnen,
+          easing: "cubic-bezier(.3,.5,.4,1)",
+          fill: "forwards"
+        });
+        // ... und verblasst, solange die Pfote noch hinterherläuft
         p.animate(
           [
-            { strokeDashoffset: laenge, opacity: 0 },
-            { opacity: spitze, offset: 0.18 },
-            { opacity: spitze * 0.7, offset: 0.6 },
-            { strokeDashoffset: -1, opacity: 0 }
+            { opacity: 0 },
+            { opacity: spitze, offset: 0.2 },
+            { opacity: spitze * 0.75, offset: 0.55 },
+            { opacity: 0 }
           ],
-          { duration: dauer, easing: "cubic-bezier(.25,.6,.35,1)" }
-        )
-      );
-      // der Wind trägt den ganzen Faden ein Stück zur Seite
+          { duration: leben }
+        );
+      });
       s.animate(
-        [{ transform: "translate(0,0)" }, { transform: `translate(${zufall(-25, 25)}px,${zufall(-18, 0)}px)` }],
-        { duration: dauer, easing: "linear" }
+        [{ transform: "translate(0,0)" }, { transform: `translate(${zufall(-8, 8)}px,${zufall(-12, 2)}px)` }],
+        { duration: leben, easing: "linear" }
       ).onfinish = () => s.remove();
+    }
+
+    // sanft geschwungenes Stück zwischen b und c (a und d geben die Richtung vor)
+    function faden(a, b, c, d, leben, zeichnen) {
+      const dx = c.x - b.x;
+      const dy = c.y - b.y;
+      const l = Math.hypot(dx, dy) || 1;
+      const nx = -dy / l;
+      const ny = dx / l;
+      const w1 = zufall(5, 13) * (Math.random() < 0.5 ? -1 : 1);
+      const w2 = -w1 * zufall(0.5, 1);
+      const x1 = b.x + (c.x - a.x) / 6 + nx * w1;
+      const y1 = b.y + (c.y - a.y) / 6 + ny * w1;
+      const x2 = c.x - (d.x - b.x) / 6 + nx * w2;
+      const y2 = c.y - (d.y - b.y) / 6 + ny * w2;
+      rauchzug(`M${b.x} ${b.y}C${x1} ${y1} ${x2} ${y2} ${c.x} ${c.y}`, leben, zeichnen);
+    }
+
+    // kleiner Rauchkringel: unten ein ruhiger Faden, der oben ins Schlingern kommt und sich einrollt
+    function kringel(x, y) {
+      const pt = [];
+      const phase = zufall(0, 6.28);
+      const vorz = Math.random() < 0.5 ? 1 : -1;
+      const A = zufall(11, 16);
+      const hoehe = zufall(42, 58);
+      for (let i = 0; i <= 28; i++) {
+        const t = i / 28;
+        const amp = A * Math.pow(t, 1.4);
+        const wink = phase + vorz * t * 6.28 * 1.7;
+        pt.push([x + amp * Math.sin(wink), y + 12 - hoehe * t + amp * 0.95 * Math.cos(wink)]);
+      }
+      let d = `M${pt[0][0]} ${pt[0][1]}`;
+      for (let i = 1; i < pt.length - 1; i++) {
+        d += `Q${pt[i][0]} ${pt[i][1]} ${(pt[i][0] + pt[i + 1][0]) / 2} ${(pt[i][1] + pt[i + 1][1]) / 2}`;
+      }
+      rauchzug(d, zufall(1700, 2500), zufall(900, 1300));
     }
 
     function pfote(p, fuss) {
@@ -259,7 +255,7 @@
           seit: 0,
           q: []
         };
-        while (w.q.length < 4) w.q.push(neuerPunkt());
+        while (w.q.length < 6) w.q.push(neuerPunkt());
         schritt();
       };
 
@@ -267,11 +263,11 @@
       const schnuppern = (p, ort) => {
         const dauer = zufall(1400, 3200);
         let a = zufall(0, 6.28);
-        for (let t = 0; t < dauer; t += 520) {
+        for (let t = 0; t < dauer - 600; t += 700) {
           warte(t + zufall(0, 120), () => {
             a += zufall(0.9, 1.5);
             const r = zufall(12, 30);
-            rauch(ort.x + Math.cos(a) * r * 0.6, ort.y + Math.sin(a) * r * 0.6, 1.7);
+            kringel(ort.x + Math.cos(a) * r * 0.5, ort.y + Math.sin(a) * r * 0.5);
           });
         }
         if (Math.random() < 0.5) {
@@ -297,10 +293,10 @@
         w.fuss = -w.fuss;
         pfote(p, w.fuss);
 
-        // Der Duft steigt zwei Schritte voraus auf, ab und zu auch direkt vor der Pfote
-        const ort = w.q[1];
-        if (Math.random() < 0.45) rauch(ort.x + zufall(-8, 8), ort.y + zufall(-8, 8));
-        if (Math.random() < 0.2) rauch(w.q[0].x + zufall(-10, 10), w.q[0].y + zufall(-10, 10));
+        // Der Rauchfaden wächst vier Schritte voraus und ist weg, bevor die Pfote dort ankommt
+        const q = w.q;
+        const takt = w.tempo * 1000;
+        faden(q[2], q[3], q[4], q[5], Math.max(700, takt * 3.4), Math.max(260, takt * 1.05));
 
         // Tempo schwankt sanft, ab und zu ein Ruck
         w.tempo = klemme(w.tempo + zufall(-0.07, 0.07), 0.22, 0.7);
@@ -309,7 +305,7 @@
 
         if (w.seit > 4 && Math.random() < 0.14) {
           w.seit = 0;
-          return schnuppern(p, ort);
+          return schnuppern(p, q[1]);
         }
         warte(w.tempo * 1000 * zufall(0.85, 1.15), schritt);
       };
