@@ -92,7 +92,7 @@
     "main > :not(.hero):not(.grid), .hero > *, .grid > *"
   );
 
-  /* ---------- Pfotenspur: zwei Hunde folgen einer Duftwolke (nur breite Bildschirme) ---------- */
+  /* ---------- Pfotenspur: zwei Hunde folgen einem Duftfaden (nur breite Bildschirme) ---------- */
   function starteSpur() {
     const mq = matchMedia("(min-width: 78rem) and (prefers-reduced-motion: no-preference)");
     const hauptteil = document.querySelector("main");
@@ -113,37 +113,98 @@
     const klemme = (v, a, b) => Math.min(b, Math.max(a, v));
     let generation = 0;
 
-    function duft(x, y, groesse) {
-      const d = el("i", "duft");
-      d.style.cssText = `left:${x}px;top:${y}px;width:${groesse}px;height:${groesse * zufall(0.6, 1)}px`;
-      ebene.append(d);
-      const dauer = zufall(4500, 8000);
-      const spitze = zufall(0.1, 0.19);
-      const dreh = zufall(-40, 40);
-      const dx = zufall(-35, 35);
-      const dy = zufall(-45, 10);
-      d.animate(
-        [
-          { opacity: 0, transform: `translate(-50%,-50%) rotate(${dreh}deg) scale(.45)` },
-          { opacity: spitze, offset: 0.22 },
-          { opacity: spitze * 0.55, offset: 0.6 },
-          {
-            opacity: 0,
-            transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) rotate(${dreh + zufall(-30, 30)}deg) scale(${zufall(1.5, 2)})`
-          }
-        ],
-        { duration: dauer, easing: "ease-out" }
-      ).onfinish = () => d.remove();
+    // Dünner Rauchfaden wie bei einer ausgeblasenen Kerze: unten fast gerade, nach oben hin
+    // immer stärker verwirbelt. Ein kurzes Stück des Fadens wandert nach oben und löst sich auf.
+    const SVG = "http://www.w3.org/2000/svg";
+    let rauchNr = 0;
+    function rauch(x, y, kraus = 1) {
+      const hoehe = zufall(75, 145);
+      const n = 16;
+      const phase = zufall(0, 6.28);
+      const freq = zufall(1.3, 2.1);
+      const wind = zufall(-30, 30);
+      const A = zufall(7, 14) * kraus;
+      const pt = [];
+      for (let i = 0; i <= n; i++) {
+        const t = i / n;
+        const amp = A * t * t * (1 + t);
+        const wink = phase + freq * 6.28 * t + t * t * 2;
+        pt.push([amp * Math.sin(wink) + wind * t * t, -hoehe * t + amp * 0.3 * Math.cos(wink)]);
+      }
+      let d = `M${pt[0][0]} ${pt[0][1]}`;
+      for (let i = 1; i < n; i++) {
+        const mx = (pt[i][0] + pt[i + 1][0]) / 2;
+        const my = (pt[i][1] + pt[i + 1][1]) / 2;
+        d += `Q${pt[i][0]} ${pt[i][1]} ${mx} ${my}`;
+      }
+      d += `L${pt[n][0]} ${pt[n][1]}`;
+
+      const s = document.createElementNS(SVG, "svg");
+      s.setAttribute("class", "rauch");
+      s.style.left = x + "px";
+      s.style.top = y + "px";
+      const dauer = zufall(3200, 5200);
+      const laenge = zufall(0.6, 0.85); // sichtbares Stück des Fadens
+      // Der Faden ist unten am kräftigsten und verliert nach oben hin an Farbe
+      const verlauf = document.createElementNS(SVG, "linearGradient");
+      const gid = "rauch" + ++rauchNr;
+      verlauf.setAttribute("id", gid);
+      verlauf.setAttribute("gradientUnits", "userSpaceOnUse");
+      verlauf.setAttribute("x1", "0");
+      verlauf.setAttribute("y1", "0");
+      verlauf.setAttribute("x2", "0");
+      verlauf.setAttribute("y2", String(-hoehe));
+      [[0, 1], [0.5, 0.6], [1, 0]].forEach(([o, a]) => {
+        const stopp = document.createElementNS(SVG, "stop");
+        stopp.setAttribute("offset", String(o));
+        stopp.setAttribute("style", `stop-color:var(--accent);stop-opacity:${a}`);
+        verlauf.append(stopp);
+      });
+      const defs = document.createElementNS(SVG, "defs");
+      defs.append(verlauf);
+      s.append(defs);
+
+      const teile = [
+        ["hof", 0.35],
+        ["kern", zufall(0.6, 0.8)]
+      ].map(([klasse, spitze]) => {
+        const p = document.createElementNS(SVG, "path");
+        p.setAttribute("class", klasse);
+        p.setAttribute("d", d);
+        p.setAttribute("pathLength", "1");
+        p.setAttribute("stroke", `url(#${gid})`);
+        p.style.strokeDasharray = `${laenge} 2`;
+        s.append(p);
+        return [p, spitze];
+      });
+      ebene.append(s);
+
+      teile.forEach(([p, spitze]) =>
+        p.animate(
+          [
+            { strokeDashoffset: laenge, opacity: 0 },
+            { opacity: spitze, offset: 0.18 },
+            { opacity: spitze * 0.7, offset: 0.6 },
+            { strokeDashoffset: -1, opacity: 0 }
+          ],
+          { duration: dauer, easing: "cubic-bezier(.25,.6,.35,1)" }
+        )
+      );
+      // der Wind trägt den ganzen Faden ein Stück zur Seite
+      s.animate(
+        [{ transform: "translate(0,0)" }, { transform: `translate(${zufall(-25, 25)}px,${zufall(-18, 0)}px)` }],
+        { duration: dauer, easing: "linear" }
+      ).onfinish = () => s.remove();
     }
 
     function pfote(p, fuss) {
       const f = vorlage.content.firstChild.cloneNode(true);
       // links/rechts neben der Laufrichtung, leicht unregelmässig
-      const v = fuss * 12;
+      const v = fuss * 9;
       f.style.left = p.x + Math.cos(p.h) * v + zufall(-3, 3) + "px";
       f.style.top = p.y + Math.sin(p.h) * v + zufall(-3, 3) + "px";
       ebene.append(f);
-      const dauer = zufall(7000, 9500);
+      const dauer = zufall(5000, 7000);
       const gr = zufall(0.9, 1.1);
       const basis = `translate(-50%,-50%) rotate(${(p.h * 180) / Math.PI + zufall(-6, 6)}deg)`;
       f.animate(
@@ -179,8 +240,8 @@
         w.dev += (Math.random() - 0.5) * 0.34 - w.dev * 0.12 + richtung * ((w.x - cx) / A) * 0.2;
         w.dev = klemme(w.dev, -0.62, 0.62);
         const h = basis + w.dev;
-        // schnelle Phasen = längere Schritte
-        const laenge = 55 + ((1 - w.tempo) / 0.68) * 40 + zufall(-6, 6);
+        // schnelle Phasen = etwas längere Schritte
+        const laenge = 46 + ((0.7 - w.tempo) / 0.48) * 20 + zufall(-5, 5);
         w.x = klemme(w.x + Math.sin(h) * laenge, cx - A * 1.25, cx + A * 1.25);
         w.y -= Math.cos(h) * laenge;
         return { x: w.x, y: w.y, h };
@@ -193,7 +254,7 @@
           x: cx + zufall(-A, A) * 0.5,
           y: runter ? -30 : innerHeight + 30,
           dev: zufall(-0.2, 0.2),
-          tempo: zufall(0.45, 0.8),
+          tempo: zufall(0.3, 0.5),
           fuss: Math.random() < 0.5 ? 1 : -1,
           seit: 0,
           q: []
@@ -204,13 +265,13 @@
 
       // Kurzes Verharren: der Duft kreiselt an einer Stelle, dann geht es eifrig weiter
       const schnuppern = (p, ort) => {
-        const dauer = zufall(1600, 3800);
+        const dauer = zufall(1400, 3200);
         let a = zufall(0, 6.28);
         for (let t = 0; t < dauer; t += 520) {
           warte(t + zufall(0, 120), () => {
             a += zufall(0.9, 1.5);
             const r = zufall(12, 30);
-            duft(ort.x + Math.cos(a) * r, ort.y + Math.sin(a) * r, zufall(45, 95));
+            rauch(ort.x + Math.cos(a) * r * 0.6, ort.y + Math.sin(a) * r * 0.6, 1.7);
           });
         }
         if (Math.random() < 0.5) {
@@ -220,7 +281,7 @@
           });
         }
         warte(dauer, () => {
-          w.tempo = zufall(0.32, 0.5);
+          w.tempo = zufall(0.22, 0.32);
           schritt();
         });
       };
@@ -236,14 +297,14 @@
         w.fuss = -w.fuss;
         pfote(p, w.fuss);
 
-        // Duft liegt zwei Schritte voraus, ein wenig bleibt hinter der Pfote hängen
+        // Der Duft steigt zwei Schritte voraus auf, ab und zu auch direkt vor der Pfote
         const ort = w.q[1];
-        duft(ort.x + zufall(-10, 10), ort.y + zufall(-10, 10), zufall(55, 110));
-        if (Math.random() < 0.6) duft(w.q[0].x + zufall(-14, 14), w.q[0].y + zufall(-14, 14), zufall(40, 80));
+        if (Math.random() < 0.45) rauch(ort.x + zufall(-8, 8), ort.y + zufall(-8, 8));
+        if (Math.random() < 0.2) rauch(w.q[0].x + zufall(-10, 10), w.q[0].y + zufall(-10, 10));
 
         // Tempo schwankt sanft, ab und zu ein Ruck
-        w.tempo = klemme(w.tempo + zufall(-0.11, 0.11), 0.32, 1);
-        if (Math.random() < 0.08) w.tempo = zufall(0.32, 1);
+        w.tempo = klemme(w.tempo + zufall(-0.07, 0.07), 0.22, 0.7);
+        if (Math.random() < 0.08) w.tempo = zufall(0.22, 0.7);
         w.seit++;
 
         if (w.seit > 4 && Math.random() < 0.14) {

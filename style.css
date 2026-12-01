@@ -321,7 +321,7 @@ footer p{margin:0}
 footer a{color:var(--text)}
 footer a:hover{color:var(--secondary)}
 
-/* Pfotenspur, animiert (JS, siehe script.js): Pfoten folgen einer Duftwolke neben dem Inhalt.
+/* Pfotenspur, animiert (JS, siehe script.js): Pfoten folgen einem Rauchfaden neben dem Inhalt.
    Nur auf breiten Bildschirmen, dort ist seitlich Platz. */
 .spur{display:none}
 @media (min-width:78rem) and (prefers-reduced-motion:no-preference){
@@ -335,17 +335,25 @@ footer a:hover{color:var(--secondary)}
   }
   .spur .pfote{
     position:absolute;
-    width:44px;
-    height:46px;
+    width:34px;
+    height:36px;
     fill:var(--secondary);
     opacity:0;
   }
-  .spur .duft{
+  .spur .rauch{
     position:absolute;
-    border-radius:50%;
-    background:radial-gradient(circle at 42% 42%,rgba(85,121,138,.85) 0,rgba(85,121,138,.35) 38%,rgba(85,121,138,0) 70%);
+    width:1px;
+    height:1px;
+    overflow:visible;
+  }
+  .spur .rauch path{
+    fill:none;
+    stroke-linecap:round;
+    stroke-linejoin:round;
     opacity:0;
   }
+  .spur .rauch .kern{stroke-width:1.4;filter:blur(.4px)}
+  .spur .rauch .hof{stroke-width:5;filter:blur(2.5px)}
 }
 
 /* Bei reduzierter Bewegung: stillstehende, sehr blasse Pfotenspur (8 %) */
