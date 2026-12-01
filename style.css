@@ -193,7 +193,8 @@ h3{font-weight:400;font-size:1.2rem;margin:0 0 .4rem}
   background:var(--accent);
 }
 
-/* Start-Animation (Home), nur einmal pro Sitzung */
+/* Start-Animation (Home), nur einmal pro Sitzung:
+   Buchstaben blenden nacheinander ein (leicht von unten, unscharf zu scharf), dann Ausblenden */
 #splash{
   position:fixed;
   inset:0;
@@ -201,27 +202,22 @@ h3{font-weight:400;font-size:1.2rem;margin:0 0 .4rem}
   background:var(--bg);
   display:grid;
   place-content:center;
-  animation:weg .5s ease 1.9s forwards;
+  animation:weg .5s ease 2.3s forwards;
 }
 .kein-splash #splash{display:none}
-#splash svg{width:min(60vw,14rem);height:auto}
-#splash circle{
-  fill:none;
-  stroke:var(--primary);
-  stroke-width:5;
-  stroke-linecap:round;
-  stroke-dasharray:289;
-  stroke-dashoffset:289;
-  animation:zeichne 1.1s var(--ease) .15s forwards;
+#splash .wort{
+  display:flex;
+  font:700 clamp(2rem,9vw,4.2rem)/1 var(--font);
+  letter-spacing:-.02em;
+  color:var(--secondary);
 }
-#splash text{
-  fill:var(--secondary);
-  font:700 52px var(--font);
+#splash .wort span{
   opacity:0;
-  animation:ein .5s ease .9s forwards;
+  transform:translateY(.45em);
+  filter:blur(10px);
+  animation:buchstabe .8s var(--ease) calc(.2s + var(--i)*55ms) forwards;
 }
-@keyframes zeichne{to{stroke-dashoffset:0}}
-@keyframes ein{to{opacity:1}}
+@keyframes buchstabe{to{opacity:1;transform:none;filter:blur(0)}}
 @keyframes weg{to{opacity:0;visibility:hidden}}
 
 .hero{
