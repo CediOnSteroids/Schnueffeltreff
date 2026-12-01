@@ -1,2 +1,2 @@
 # Schnueffeltreff
-Dieses Repo beinhaltet die Dateien und Files für die Webseite Schnüffeltreff. 
+Dieses Repo beinhaltet die Dateien und Medien für die Webseite Schnüffeltreff. 
