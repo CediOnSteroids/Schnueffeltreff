@@ -321,6 +321,51 @@ footer p{margin:0}
 footer a{color:var(--text)}
 footer a:hover{color:var(--secondary)}
 
+/* Pfotenspur, animiert (JS, siehe script.js): Pfoten folgen einer Duftwolke neben dem Inhalt.
+   Nur auf breiten Bildschirmen, dort ist seitlich Platz. */
+.spur{display:none}
+@media (min-width:78rem) and (prefers-reduced-motion:no-preference){
+  .spur{
+    display:block;
+    position:fixed;
+    inset:0;
+    z-index:-1;
+    overflow:hidden;
+    pointer-events:none;
+  }
+  .spur .pfote{
+    position:absolute;
+    width:44px;
+    height:46px;
+    fill:var(--secondary);
+    opacity:0;
+  }
+  .spur .duft{
+    position:absolute;
+    border-radius:50%;
+    background:radial-gradient(circle at 42% 42%,rgba(85,121,138,.85) 0,rgba(85,121,138,.35) 38%,rgba(85,121,138,0) 70%);
+    opacity:0;
+  }
+}
+
+/* Bei reduzierter Bewegung: stillstehende, sehr blasse Pfotenspur (8 %) */
+@media (min-width:78rem) and (prefers-reduced-motion:reduce){
+  body{position:relative}
+  body::before,
+  body::after{
+    content:"";
+    position:absolute;
+    z-index:-1;
+    top:0;
+    bottom:0;
+    width:140px;
+    background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='520' viewBox='0 0 140 520'><g transform='translate(42 65) rotate(-14)'><g fill='%235F2A0D' fill-opacity='.08'><path d='M0 -2C-9 -2 -17 8 -17 16C-17 23 -11 26 -6 25C-3 24.5 -2 24 0 24C2 24 3 24.5 6 25C11 26 17 23 17 16C17 8 9 -2 0 -2Z'/><ellipse cx='-21' cy='-8' rx='6.5' ry='9' transform='rotate(-20 -21 -8)'/><ellipse cx='-8' cy='-20' rx='6.5' ry='9.5' transform='rotate(-6 -8 -20)'/><ellipse cx='8' cy='-20' rx='6.5' ry='9.5' transform='rotate(6 8 -20)'/><ellipse cx='21' cy='-8' rx='6.5' ry='9' transform='rotate(20 21 -8)'/></g></g><g transform='translate(98 195) rotate(8)'><g fill='%235F2A0D' fill-opacity='.08'><path d='M0 -2C-9 -2 -17 8 -17 16C-17 23 -11 26 -6 25C-3 24.5 -2 24 0 24C2 24 3 24.5 6 25C11 26 17 23 17 16C17 8 9 -2 0 -2Z'/><ellipse cx='-21' cy='-8' rx='6.5' ry='9' transform='rotate(-20 -21 -8)'/><ellipse cx='-8' cy='-20' rx='6.5' ry='9.5' transform='rotate(-6 -8 -20)'/><ellipse cx='8' cy='-20' rx='6.5' ry='9.5' transform='rotate(6 8 -20)'/><ellipse cx='21' cy='-8' rx='6.5' ry='9' transform='rotate(20 21 -8)'/></g></g><g transform='translate(42 325) rotate(-10)'><g fill='%235F2A0D' fill-opacity='.08'><path d='M0 -2C-9 -2 -17 8 -17 16C-17 23 -11 26 -6 25C-3 24.5 -2 24 0 24C2 24 3 24.5 6 25C11 26 17 23 17 16C17 8 9 -2 0 -2Z'/><ellipse cx='-21' cy='-8' rx='6.5' ry='9' transform='rotate(-20 -21 -8)'/><ellipse cx='-8' cy='-20' rx='6.5' ry='9.5' transform='rotate(-6 -8 -20)'/><ellipse cx='8' cy='-20' rx='6.5' ry='9.5' transform='rotate(6 8 -20)'/><ellipse cx='21' cy='-8' rx='6.5' ry='9' transform='rotate(20 21 -8)'/></g></g><g transform='translate(98 455) rotate(12)'><g fill='%235F2A0D' fill-opacity='.08'><path d='M0 -2C-9 -2 -17 8 -17 16C-17 23 -11 26 -6 25C-3 24.5 -2 24 0 24C2 24 3 24.5 6 25C11 26 17 23 17 16C17 8 9 -2 0 -2Z'/><ellipse cx='-21' cy='-8' rx='6.5' ry='9' transform='rotate(-20 -21 -8)'/><ellipse cx='-8' cy='-20' rx='6.5' ry='9.5' transform='rotate(-6 -8 -20)'/><ellipse cx='8' cy='-20' rx='6.5' ry='9.5' transform='rotate(6 8 -20)'/><ellipse cx='21' cy='-8' rx='6.5' ry='9' transform='rotate(20 21 -8)'/></g></g></svg>") repeat-y;
+    pointer-events:none;
+  }
+  body::before{right:calc(50% + 28.5rem)}
+  body::after{left:calc(50% + 28.5rem);transform:scaleX(-1);background-position:0 260px}
+}
+
 /* Bewegung: nur wenn nicht reduziert gewünscht */
 @media (prefers-reduced-motion:no-preference){
   @view-transition{navigation:auto}
